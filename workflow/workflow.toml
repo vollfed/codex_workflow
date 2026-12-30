@@ -1,0 +1,51 @@
+[server]
+command = ["codex", "app-server", "--listen", "stdio://"]
+timeout_seconds = 1800
+
+[master]
+model = "gpt-6.3-astra"
+effort = "medium"
+
+[worker]
+model = "gpt-6-luna"
+effort = "medium"
+max_turns = 8
+max_attempts = 3
+# Retry fixable negative reviews automatically, up to max_attempts per requirements revision.
+auto_retry_review = true
+# On the third attempt after two failed attempts, use this independently configurable model.
+escalation_after_failures = 2
+escalation_model = "gpt-6.3-astra"
+escalation_effort = "medium"
+
+[context]
+soft_limit = 30000
+hard_limit = 60000
+native_auto_compact_limit = 45000
+max_compactions = 2
+min_reduction_percent = 40
+
+[monitor]
+encoding = "o200k_base" # proxy encoding, not exact for every model
+refresh_seconds = 3
+warning_percent = 80
+inactivity_warning_seconds = 120
+
+[budgets]
+"AGENTS.md" = 1500
+"PROJECT.md" = 2000
+"TREE.md" = 1500
+"DECISIONS.md" = 2000
+"MASTER_STATE.md" = 2000
+"TASK.md" = 1000
+"REQUEST.md" = 2000
+"STATE.md" = 1000
+"RESULT.md" = 500
+"REVIEW.md" = 500
+"META.json" = 500
+"workflow.toml" = 600
+"master.md" = 600
+"worker.md" = 500
+
+[dashboard]
+port = 8765

@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Workflow Control</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <div class="mark">W</div>
+        <div>
+          <h1>Workflow Control</h1>
+          <p id="project">Локальный проект</p>
+        </div>
+      </div>
+      <div class="live">
+        <span id="dot"></span>
+        <span id="connection">Подключение…</span>
+      </div>
+    </header>
+    <main>
+      <section class="metrics" id="metrics" aria-label="Сводка"></section>
+      <section
+        id="limit-windows"
+        class="limit-windows"
+        aria-label="Расход после сброса лимитов"
+      ></section>
+      <nav class="tabs" role="tablist" aria-label="Разделы работы">
+        <button
+          id="tab-kanban"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          aria-controls="kanban-panel"
+          class="tab active"
+        >
+          Канбан
+        </button>
+        <button
+          id="tab-analysis"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="analysis-panel"
+          class="tab"
+        >
+          Анализ
+        </button>
+        <button
+          id="tab-settings"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="settings-panel"
+          class="tab"
+        >
+          Настройки
+        </button>
+      </nav>
+      <section class="panel" id="kanban-panel" role="tabpanel" aria-labelledby="tab-kanban">
+        <div class="section-head">
+          <div>
+            <h2>Задачи</h2>
+            <p>Очередь исполнителей и приёмка мастером</p>
+          </div>
+          <span class="subtle" id="task-count"></span>
+        </div>
+        <p id="board-status" class="form-status" role="status" hidden></p>
+        <div class="board" id="board"></div>
+        <div class="activity-panel">
+          <div class="section-head">
+            <h3>Последние события</h3>
+            <span id="last-event-time" class="subtle">—</span>
+          </div>
+          <div
+            id="activity-log"
+            class="activity-log"
+            aria-label="Последние события оркестратора"
+          ></div>
+        </div>
+        <div id="task-action-panel" class="task-action-panel" hidden>
+          <div class="section-head">
+            <h3 id="task-action-title"></h3>
+            <button type="button" class="secondary" id="close-task-action">Закрыть</button>
+          </div>
+          <div id="task-versions" hidden></div>
+          <form id="return-form" hidden>
+            <label for="return-reason">Что требуется исправить?</label>
+            <textarea
+              rows="4"
+              id="return-reason"
+              maxlength="12000"
+              required
+              placeholder="Укажите причину и замечания…"
+            ></textarea>
+            <p id="return-note"></p>
+            <button class="primary" id="return-button" type="submit">Вернуть в очередь</button>
+          </form>
+          <p id="task-action-status" class="form-status" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+      <section
+        class="panel analysis-panel"
+        id="analysis-panel"
+        role="tabpanel"
+        aria-labelledby="tab-analysis"
+        hidden
+      >
+        <div class="section-head">
+          <div>
+            <h2 id="analysis-heading">Анализ запроса</h2>
+            <p id="analysis-subtitle">Мастер подготовит самостоятельную задачу для исполнителя.</p>
+          </div>
+          <span class="subtle" id="analysis-model">Мастер</span>
+        </div>
+        <div id="revision-context" class="revision-context" hidden>
+          <span id="revision-label"></span>
+          <button type="button" class="secondary" id="cancel-revision">Новая задача</button>
+        </div>
+        <form id="analysis-form" class="analysis-form">
+          <label for="user-request">Что нужно сделать?</label>
+          <textarea
+            id="user-request"
+            rows="6"
+            maxlength="12000"
+            placeholder="Опишите цель, проблему и ограничения своими словами…"
+            required
+          ></textarea>
+          <div class="form-actions">
+            <p>Запрос модели выполняется только по нажатию кнопки.</p>
+            <button class="primary" id="analyze-button" type="submit">Подготовить задачу</button>
+          </div>
+        </form>
+        <p id="analysis-status" class="form-status" role="status" aria-live="polite"></p>
+        <form id="draft-form" class="draft-form" hidden>
+          <div class="draft-head">
+            <h3>Черновик задачи</h3>
+            <span class="subtle" id="draft-budget"></span>
+          </div>
+          <label for="draft-title">Название</label>
+          <input id="draft-title" maxlength="200" required />
+          <label for="draft-description">Человеческое описание</label>
+          <textarea id="draft-description" rows="4" maxlength="50000" required></textarea>
+          <label for="draft-body">PROMPT — утверждённое задание (Markdown)</label>
+          <textarea id="draft-body" rows="12" maxlength="50000" required></textarea>
+          <div class="draft-fields">
+            <div>
+              <label for="draft-priority">Приоритет (меньше = выше)</label>
+              <input id="draft-priority" type="number" min="0" max="100" value="10" required />
+            </div>
+            <div>
+              <label for="draft-depends">Зависимости (ID через запятую)</label>
+              <input id="draft-depends" placeholder="0001, 0002" />
+            </div>
+          </div>
+          <div id="draft-questions" class="draft-questions" hidden>
+            <strong>Вопросы для уточнения</strong>
+            <ul id="questions-list"></ul>
+          </div>
+          <div class="form-actions">
+            <p>Проверьте формулировку. Исполнитель не запустится автоматически.</p>
+            <button class="primary" id="enqueue-button" type="submit">Добавить в очередь</button>
+          </div>
+        </form>
+        <p id="enqueue-status" class="form-status" role="status" aria-live="polite"></p>
+      </section>
+      <section
+        class="panel"
+        id="settings-panel"
+        role="tabpanel"
+        aria-labelledby="tab-settings"
+        hidden
+      >
+        <div class="section-head">
+          <div>
+            <h2>Настройки workflow</h2>
+            <p>Изменения сохраняются в workflow.toml после завершения активной работы.</p>
+          </div>
+          <button id="reload-settings" class="secondary" type="button">Загрузить с диска</button>
+        </div>
+        <div class="settings-catalog">
+          <button id="load-models" class="secondary" type="button">Обновить каталог моделей</button>
+          <p id="model-catalog-status" role="status">
+            Проверка каталога не выполняет модельные ходы.
+          </p>
+        </div>
+        <datalist id="model-options"></datalist>
+        <datalist id="effort-options"></datalist>
+        <form id="settings-form" hidden>
+          <div id="settings-fields"></div>
+          <div class="form-actions settings-save">
+            <p>
+              Настройки моделей проверяются перед запуском. Для смены модели мастера потребуется
+              новый чат; нативный auto-compact — параметр нового thread.
+            </p>
+            <button id="save-settings" class="primary" type="submit">Сохранить настройки</button>
+          </div>
+        </form>
+        <p id="settings-status" class="form-status" role="status" aria-live="polite"></p>
+      </section>
+      <div class="lower">
+        <section class="panel">
+          <div class="section-head">
+            <div>
+              <h2>Бюджет файлов</h2>
+              <p id="tokenizer">Оценка токенов</p>
+            </div>
+            <select id="file-filter" aria-label="Показать файлы">
+              <option value="all">Все файлы</option>
+              <option value="warning">Только превышения / предупреждения</option>
+            </select>
+          </div>
+          <div id="files"></div>
+        </section>
+        <section class="panel">
+          <div class="section-head">
+            <div>
+              <h2>Контексты</h2>
+              <p>Последний наблюдаемый вход, не размер живой истории</p>
+            </div>
+          </div>
+          <div id="sessions"></div>
+          <h3>Расход по событиям Codex</h3>
+          <div id="usage"></div>
+          <div class="section-head breakdown-head">
+            <h3>Разбивка расхода</h3>
+            <select id="usage-group" aria-label="Разбить расход по">
+              <option value="model">Модель</option>
+              <option value="role">Роль</option>
+              <option value="task">Задача</option>
+              <option value="stage">Этап</option>
+              <option value="turn">Ход</option>
+              <option value="thread">Сессия</option>
+            </select>
+          </div>
+          <div id="breakdown"></div>
+          <h3>История сжатий и перезапусков</h3>
+          <div id="history"></div>
+        </section>
+      </div>
+      <footer>127.0.0.1 · Мониторинг без вызовов модели · Анализ только по запросу</footer>
+    </main>
+  </body>
+</html>
